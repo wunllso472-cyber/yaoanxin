@@ -1,0 +1,13 @@
+[Unit]
+Description=YaoAnXin medication service (data, scheduler, family dashboard, Harness tools)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /root/yaoanxin/service/med_service.py --host 0.0.0.0 --port 8100 --data /root/yaoanxin/data
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

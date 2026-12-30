@@ -1,0 +1,88 @@
+[
+  {
+    "name": "get_today_plan",
+    "description": "查询今天每一顿药的时间、药名、用量和完成情况（已吃 / 未到点 / 该吃了还没吃 / 漏服）。老人问吃过药没有、这顿该不该吃、下一顿是什么时候时，先调用它再回答。",
+    "url": "http://127.0.0.1:8100/tools/get_today_plan",
+    "parameters": {"type": "object", "properties": {}},
+    "foreground": true,
+    "background": true
+  },
+  {
+    "name": "mark_taken",
+    "description": "记录老人已经吃了某一顿药。老人明确说刚吃了药，或你在画面里看到他把药放进嘴里并喝水时调用。返回 already=true 表示这一顿之前已经吃过，要提醒老人不要重复吃。",
+    "url": "http://127.0.0.1:8100/tools/mark_taken",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "slot": {"type": "string", "enum": ["早", "中", "晚", "睡前"], "description": "哪一顿；不确定就不填，系统按当前时间找最近的一顿"},
+        "method": {"type": "string", "enum": ["voice", "vision"], "description": "voice=老人口头说的；vision=你在画面里看到的"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1, "description": "你有多确定，0~1"}
+      }
+    },
+    "foreground": true,
+    "background": false
+  },
+  {
+    "name": "get_medicine_info",
+    "description": "查询正在吃的药的说明书要点（用法、饭前饭后、注意事项）。老人问某个药怎么吃、有什么要注意时调用。只能转述，不能给加减量建议。",
+    "url": "http://127.0.0.1:8100/tools/get_medicine_info",
+    "parameters": {
+      "type": "object",
+      "properties": {"name": {"type": "string", "description": "药名或药名里的几个字，可不填"}}
+    },
+    "foreground": true,
+    "background": true
+  },
+  {
+    "name": "report_symptom",
+    "description": "记录老人说的身体不适，例如头晕、胸闷、没胃口、摔了一跤。严重的情况会立刻推送给家人。",
+    "url": "http://127.0.0.1:8100/tools/report_symptom",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "text": {"type": "string", "description": "老人的原话或概括，例如 早上起来头晕"},
+        "severity": {"type": "string", "enum": ["一般", "严重", "紧急"]}
+      },
+      "required": ["text"]
+    },
+    "foreground": true,
+    "background": false
+  },
+  {
+    "name": "notify_family",
+    "description": "把老人想对家人说的话发到家人手机上。老人说帮我告诉女儿 / 让儿子回个电话时调用。",
+    "url": "http://127.0.0.1:8100/tools/notify_family",
+    "parameters": {
+      "type": "object",
+      "properties": {"message": {"type": "string", "description": "要转达的话，用第三人称写清楚，例如 爸说药快吃完了，让你周末带一盒"}},
+      "required": ["message"]
+    },
+    "foreground": true,
+    "background": false
+  },
+  {
+    "name": "snooze_reminder",
+    "description": "老人说等一会儿再吃时调用，过几分钟再提醒。",
+    "url": "http://127.0.0.1:8100/tools/snooze_reminder",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "slot": {"type": "string", "enum": ["早", "中", "晚", "睡前"]},
+        "minutes": {"type": "integer", "minimum": 5, "maximum": 60, "description": "默认 10"}
+      }
+    },
+    "foreground": true,
+    "background": false
+  },
+  {
+    "name": "get_adherence",
+    "description": "查询最近几天按时吃药的情况（服药率、漏服、晚吃）。老人或家人问最近吃得怎么样时调用。",
+    "url": "http://127.0.0.1:8100/tools/get_adherence",
+    "parameters": {
+      "type": "object",
+      "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 30, "description": "最近几天，默认 7"}}
+    },
+    "foreground": true,
+    "background": true
+  }
+]

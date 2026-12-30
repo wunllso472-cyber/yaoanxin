@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>药安心 · 家人看板</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #fffdf8; --ink: #1f2a2e; --muted: #6b7478; --line: #e4ded2;
+    --ok: #2f8f6b; --ok-bg: #e3f3ec; --warn: #b7791f; --warn-bg: #fbf0dc; --bad: #c2453d; --bad-bg: #fbe7e4;
+    --accent: #1f6f78; --accent-bg: #e1eff0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, "PingFang SC",
+         "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  header { background: var(--accent); color: #fff; padding: 18px 16px 22px; }
+  header h1 { margin: 0; font-size: 21px; letter-spacing: 1px; }
+  header .sub { opacity: .85; font-size: 13px; margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .kpi { background: rgba(255,255,255,.12); border-radius: 12px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 26px; line-height: 1.2; }
+  .kpi span { font-size: 12px; opacity: .85; }
+  main { padding: 12px 12px 40px; max-width: 720px; margin: 0 auto; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 .count { background: var(--bad); color: #fff; border-radius: 10px; font-size: 12px; padding: 0 7px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .dose { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--line); align-items: start; }
+  .dose:first-of-type { border-top: 0; }
+  .slot { width: 54px; height: 54px; border-radius: 12px; background: var(--accent-bg); color: var(--accent);
+          display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; }
+  .slot small { font-weight: 400; font-size: 12px; }
+  .chip { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; white-space: nowrap; }
+  .c-taken { background: var(--ok-bg); color: var(--ok); }
+  .c-pending { background: #eef0f1; color: var(--muted); }
+  .c-reminding { background: var(--warn-bg); color: var(--warn); }
+  .c-missed { background: var(--bad-bg); color: var(--bad); }
+  .evi { margin-top: 6px; display: flex; gap: 8px; align-items: flex-start; }
+  .evi img { width: 84px; height: 63px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); cursor: zoom-in; }
+  .btn { border: 0; border-radius: 9px; padding: 7px 12px; font-size: 14px; background: var(--accent); color: #fff; cursor: pointer; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn.danger { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+  .btn.small { padding: 4px 9px; font-size: 13px; }
+  .newmed { border: 2px solid var(--warn); border-radius: 12px; padding: 12px; margin-top: 10px; background: #fffaf0; }
+  .newmed img { width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px; background: #eee; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  .row label { width: 64px; color: var(--muted); font-size: 13px; flex: none; }
+  input[type=text], input[type=time], input[type=number], select, textarea {
+    font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; flex: 1; min-width: 0; }
+  textarea { width: 100%; resize: vertical; }
+  .slots label { width: auto; display: inline-flex; gap: 3px; align-items: center; color: var(--ink); font-size: 14px; margin-right: 6px; }
+  .meter { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; flex: 1; }
+  .meter i { display: block; height: 100%; }
+  .checks { font-size: 13px; margin: 4px 0; }
+  .checks span { margin-right: 10px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  details { margin-top: 6px; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre { white-space: pre-wrap; font-size: 12px; background: #f6f6f3; padding: 8px; border-radius: 8px; max-height: 240px; overflow: auto; }
+  .med { padding: 9px 0; border-top: 1px dashed var(--line); }
+  .med:first-of-type { border-top: 0; }
+  .med .name { font-weight: 600; }
+  .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 90px; margin-top: 4px; }
+  .bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 11px; color: var(--muted); }
+  .bar i { width: 70%; border-radius: 5px 5px 0 0; background: var(--ok); display: block; min-height: 2px; }
+  .bar i.part { background: var(--warn); } .bar i.none { background: #ddd; }
+  .ev { font-size: 13px; padding: 5px 0; border-top: 1px solid #f0ece3; display: flex; gap: 8px; }
+  .ev time { color: var(--muted); flex: none; width: 82px; }
+  .ev.k-missed, .ev.k-symptom { color: var(--bad); }
+  .ev.k-taken { color: var(--ok); }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 9; }
+  #zoom img { max-width: 96vw; max-height: 90vh; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff;
+           padding: 8px 14px; border-radius: 8px; font-size: 14px; display: none; z-index: 10; }
+</style>
+</head>
+<body>
+<header>
+  <h1>药安心</h1>
+  <div class="sub" id="sub">正在连接设备…</div>
+  <div class="kpis">
+    <div class="kpi"><b id="k-today">–</b><span>今天已吃 / 计划</span></div>
+    <div class="kpi"><b id="k-rate">–</b><span>近 7 天服药率</span></div>
+  </div>
+</header>
+<main>
+  <section id="sec-pending" style="display:none">
+    <h2>新药待确认 <span class="count" id="pending-count"></span></h2>
+    <div class="muted">设备拍照识别的结果，请对照药盒和医嘱核对。<b>确认后才会开始提醒。</b></div>
+    <div id="pending"></div>
+  </section>
+
+  <section>
+    <h2>今天</h2>
+    <div class="muted" id="next"></div>
+    <div id="today"></div>
+  </section>
+
+  <section>
+    <h2>给老人留言</h2>
+    <div class="muted">设备会用你的声音念出来（需先录好家人声音）。</div>
+    <div class="row"><textarea id="msg" rows="2" placeholder="例：爸，今天降温了，出门记得加件外套"></textarea></div>
+    <div class="row"><button class="btn" onclick="sendMsg()">发送到设备</button><span class="muted" id="msg-state"></span></div>
+  </section>
+
+  <section>
+    <h2>近 7 天</h2>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section>
+    <h2>正在吃的药</h2>
+    <div id="meds"></div>
+  </section>
+
+  <section>
+    <h2>记录</h2>
+    <div id="events"></div>
+  </section>
+
+  <section>
+    <details id="set">
+      <summary style="font-size:15px;color:var(--ink)">设置</summary>
+      <div class="row"><label>称呼</label><input type="text" id="s-call" placeholder="提醒时怎么叫老人，如 爸"></div>
+      <div class="row"><label>谁的声音</label><input type="text" id="s-family" placeholder="如 女儿"></div>
+      <div class="row"><label>早</label><input type="time" id="t-早"><label>中</label><input type="time" id="t-中"></div>
+      <div class="row"><label>晚</label><input type="time" id="t-晚"><label>睡前</label><input type="time" id="t-睡前"></div>
+      <div class="row"><label>再提醒</label><input type="number" id="s-repeat" min="1" max="60"><span class="muted">分钟一次，最多</span><input type="number" id="s-max" min="1" max="10" style="max-width:60px"><span class="muted">次</span></div>
+      <div class="row"><label>漏服判定</label><input type="number" id="s-missed" min="10" max="300"><span class="muted">分钟后没吃就通知我</span></div>
+      <div class="row"><label>日报时间</label><input type="time" id="s-report"></div>
+      <div class="row"><label></label><label style="width:auto"><input type="checkbox" id="s-ntaken"> 每次吃药都通知我</label></div>
+      <div class="row"><label></label><label style="width:auto"><input type="checkbox" id="s-clips"> 保存服药确认画面（用于复盘）</label></div>
+      <div class="muted" style="margin-top:10px">推送：飞书 / 企业微信 / 钉钉群机器人的 Webhook 地址，或 Server酱 地址（推到个人微信）</div>
+      <div id="hooks"></div>
+      <div class="row"><button class="btn ghost small" onclick="addHook()">+ 添加推送</button>
+        <button class="btn ghost small" onclick="post('/api/test_notify',{}).then(r=>toast(r.message))">发测试消息</button></div>
+      <div class="muted" style="margin-top:10px">家人声音：<span id="voice-state"></span>（推荐在设备上「录家人声音」；也可以上传 WAV）</div>
+      <div class="row"><input type="file" id="voice-file" accept=".wav,audio/wav"><input type="text" id="voice-text" placeholder="录音里说的话（可选）"></div>
+      <div class="row"><button class="btn" onclick="saveSettings()">保存设置</button></div>
+    </details>
+  </section>
+  <div class="muted" style="text-align:center">药安心只做提醒和记录，不提供用药建议。加量、减量、停药请遵医嘱。</div>
+</main>
+<div id="zoom" onclick="this.style.display='none'"><img id="zoom-img" alt=""></div>
+<div class="toast" id="toast"></div>
+<script>
+const SLOTS = ['早', '中', '晚', '睡前'];
+const TIMINGS = ['饭前', '饭后', '随餐', '空腹', '睡前', '不限'];
+const STATUS = {taken: ['已吃', 'c-taken'], pending: ['未到点', 'c-pending'], reminding: ['提醒中', 'c-reminding'],
+                missed: ['可能漏服', 'c-missed'], skipped: ['跳过', 'c-pending']};
+const METHOD = {vision: '摄像头确认', button: '按键确认', voice: '口头确认', family: '家人标记', lid: '药盒开盖'};
+let S = null, editing = false;
+const $ = id => document.getElementById(id);
+const UNCERTAIN = {name: '药名', spec: '规格', dose: '每次吃多少', times_per_day: '一天几次', timing: '饭前还是饭后',
+  slots: '什么时候吃', usage_text: '用法', warnings: '注意事项'};
+function uncertainText(list) {
+  list = list || [];
+  if (!list.length) return '';
+  const byDoctor = list.some(u => /by_doctor|医嘱/.test(u));
+  // 模型给的是字段名（dose、timing_by_doctor），有时后面带一句说明（"spec未给出颗粒规格"）
+  const names = [...new Set(list.map(u => {
+    const m = String(u).match(/^([a-z_]+)[：:，,\s]*(.*)$/);
+    if (!m) return String(u);
+    const key = UNCERTAIN[m[1].replace(/_by_doctor$/, '')] || '';
+    return key && m[2] ? `${key}（${m[2]}）` : key || m[2];
+  }).filter(Boolean))];
+  const what = names.length ? `说明书没写清：${esc(names.join('、'))}。` : '';
+  return `<div class="warn checks">⚠ ${what}${byDoctor ? '说明书写的是"遵医嘱"或"通常剂量"，请按医生开的量填写。' : '请对照药盒填写。'}</div>`;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; setTimeout(() => e.style.display = 'none', 2200); }
+function zoom(src) { $('zoom-img').src = src; $('zoom').style.display = 'flex'; }
+async function post(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
+
+function renderToday() {
+  const ds = S.today;
+  const taken = ds.filter(d => d.status === 'taken').length;
+  $('k-today').textContent = ds.length ? `${taken} / ${ds.length}` : '—';
+  $('k-rate').textContent = S.adherence.rate == null ? '—' : S.adherence.rate + '%';
+  $('next').textContent = '下一顿：' + S.next;
+  $('today').innerHTML = ds.length ? ds.map(d => {
+    const [label, cls] = STATUS[d.status] || [d.status, 'c-pending'];
+    const meds = d.meds.map(m => `${esc(m.name)} <span class="muted">${esc(m.dose)} · ${esc(m.timing)}</span>`).join('<br>');
+    let info = '';
+    if (d.status === 'taken') {
+      const v = d.verdict || {};
+      info = `<div class="muted">${d.taken} ${METHOD[d.method] || esc(d.method)}${d.confidence != null ? ' · 置信度 ' + Math.round(d.confidence * 100) + '%' : ''}</div>`;
+      if (d.evidence || v.reason) info += `<div class="evi">${d.evidence ? `<img src="/evidence/${esc(d.evidence)}" onclick="zoom(this.src)" alt="证据">` : ''}<div class="muted">${esc(v.reason || '')}</div></div>`;
+    } else if (d.status === 'reminding' || d.status === 'missed') {
+      info = `<div class="muted">已提醒 ${d.remind_count} 次</div>`;
+    }
+    const act = (d.status === 'missed' || d.status === 'reminding')
+      ? `<button class="btn ghost small" onclick="familyTaken(${d.id})">已电话确认吃了</button>` : '';
+    return `<div class="dose"><div class="slot">${esc(d.slot)}<small>${d.due}</small></div>
+      <div>${meds}${info}</div><div style="text-align:right"><span class="chip ${cls}">${label}</span><div style="margin-top:6px">${act}</div></div></div>`;
+  }).join('') : '<div class="muted">还没有生效的药。在设备上点「认新药」拍药盒，确认后这里会出现每天的安排。</div>';
+}
+
+function medForm(m, pending) {
+  const slots = SLOTS.map(s => `<label><input type="checkbox" value="${s}" ${m.slots.includes(s) ? 'checked' : ''}>${s}</label>`).join('');
+  const timing = TIMINGS.map(t => `<option ${t === m.timing ? 'selected' : ''}>${t}</option>`).join('');
+  const jev = m.jev == null ? null : Math.round(m.jev * 100);
+  const jevColor = jev == null ? '#bbb' : jev >= 30 ? 'var(--ok)' : 'var(--bad)';
+  const checks = (m.checks || []).map(c => `<span class="${c.ok ? 'ok' : 'bad'}" title="${esc(c.line || c.value || '')}">${c.ok ? '✓' : '✗'} ${esc(c.field)}${c.jev != null ? ' ' + Math.round(c.jev * 100) + '%' : ''}</span>`).join('');
+  const unc = uncertainText(m.uncertain);
+  return `<div class="${pending ? 'newmed' : ''}" data-id="${m.id}">
+    ${pending && m.photo ? `<img src="/photos/${esc(m.photo)}" onclick="zoom(this.src)" alt="药盒照片">` : ''}
+    ${pending ? `<div class="row"><span class="muted" style="width:64px">整图参考</span><div class="meter"><i style="width:${jev ?? 0}%;background:${jevColor}"></i></div><b style="color:${jevColor}">${jev == null ? '未评分' : jev + '%'}</b></div>
+      <div class="checks">逐行校验（OCR-Jev）：${checks}</div>${m.confidence === 'low' ? '<div class="bad checks">有字段没通过校验，请对照药盒仔细核对</div>' : ''}${unc}` : ''}
+    <div class="row"><label>药名</label><input type="text" name="name" value="${esc(m.name)}"></div>
+    <div class="row"><label>每次</label><input type="text" name="dose" value="${esc(m.dose)}"><select name="timing">${timing}</select></div>
+    <div class="row slots"><label style="width:64px;color:var(--muted)">时段</label>${slots}</div>
+    ${m.warnings && m.warnings.length ? `<div class="muted">注意：${esc(m.warnings.join('；'))}</div>` : ''}
+    ${pending ? `<details><summary>识别原文（MiniCPM-OCR）</summary><pre>${esc(m.ocr_text)}</pre></details>` : ''}
+    <div class="row" style="margin-top:8px">${pending
+      ? `<button class="btn" onclick="saveMed(${m.id}, true, this)">核对无误，开始提醒</button><button class="btn danger small" onclick="setStatus(${m.id}, 'deleted')">删除</button>`
+      : `<button class="btn ghost small" onclick="saveMed(${m.id}, false, this)">保存修改</button><button class="btn danger small" onclick="setStatus(${m.id}, 'stopped')">停用</button>`}</div>
+  </div>`;
+}
+
+function renderMeds() {
+  const pend = S.medicines.filter(m => m.status === 'pending');
+  $('sec-pending').style.display = pend.length ? '' : 'none';
+  $('pending-count').textContent = pend.length;
+  $('pending').innerHTML = pend.map(m => medForm(m, true)).join('');
+  const act = S.medicines.filter(m => m.status === 'active');
+  $('meds').innerHTML = act.length ? act.map(m => `<div class="med"><span class="name">${esc(m.name)}</span>
+     <span class="muted"> 每次${esc(m.dose)} · ${esc(m.timing)} · ${esc(m.slots.join('/'))}</span>
+     <details><summary>修改</summary>${medForm(m, false)}</details></div>`).join('')
+    : '<div class="muted">暂无</div>';
+}
+
+function renderBars() {
+  $('bars').innerHTML = S.adherence.days.map(d => {
+    const h = d.due ? Math.max(4, Math.round(80 * d.taken / d.due)) : 4;
+    const cls = !d.due ? 'none' : d.taken >= d.due ? '' : 'part';
+    return `<div class="bar"><span>${d.due ? d.taken + '/' + d.due : ''}</span><i class="${cls}" style="height:${h}px"></i>${d.day}</div>`;
+  }).join('');
+}
+
+function renderEvents() {
+  $('events').innerHTML = S.events.slice(0, 30).map(e =>
+    `<div class="ev k-${esc(e.kind)}"><time>${e.time}</time><span>${esc(e.text)}</span></div>`).join('') || '<div class="muted">暂无</div>';
+}
+
+function renderSettings() {
+  if ($('set').open && editing) return;
+  const s = S.settings;
+  $('s-call').value = s.elder_call || ''; $('s-family').value = s.family_name || '';
+  SLOTS.forEach(x => $('t-' + x).value = (s.slot_times || {})[x] || '');
+  $('s-repeat').value = s.remind_repeat_min; $('s-max').value = s.remind_max; $('s-missed').value = s.missed_after_min;
+  $('s-report').value = s.daily_report_time || '21:00';
+  $('s-ntaken').checked = !!s.notify_taken; $('s-clips').checked = !!s.save_clips;
+  $('voice-state').innerHTML = s.has_voice ? `<b class="ok">已录好</b>` : '<b class="warn">还没有</b>（提醒会用默认女声）';
+  $('hooks').innerHTML = '';
+  (s.webhooks || []).forEach(h => addHook(h));
+}
+
+function addHook(h = {type: 'feishu', url: ''}) {
+  const div = document.createElement('div');
+  div.className = 'row hook';
+  div.innerHTML = `<select style="flex:none;width:110px">${['feishu', 'wecom', 'dingtalk', 'serverchan', 'json'].map(t =>
+    `<option value="${t}" ${t === h.type ? 'selected' : ''}>${{feishu: '飞书', wecom: '企业微信', dingtalk: '钉钉', serverchan: 'Server酱', json: '通用 JSON'}[t]}</option>`).join('')}</select>
+    <input type="text" value="${esc(h.url)}" placeholder="https://..."><button class="btn danger small" onclick="this.parentNode.remove()">删</button>`;
+  $('hooks').appendChild(div);
+}
+
+async function load() {
+  try {
+    S = await (await fetch('/api/summary')).json();
+  } catch (e) { $('sub').textContent = '连不上设备，确认手机和设备在同一个 Wi-Fi'; return; }
+  $('sub').textContent = `${S.settings.elder_call || ''}的用药 · 更新于 ${S.now.slice(11)}`;
+  renderToday(); renderBars(); renderEvents(); renderSettings();
+  if (!document.activeElement || !document.activeElement.closest('#pending, #meds')) renderMeds();
+}
+
+function formOf(id) {
+  const el = document.querySelector(`[data-id="${id}"]`);
+  return {
+    name: el.querySelector('[name=name]').value.trim(), dose: el.querySelector('[name=dose]').value.trim(),
+    timing: el.querySelector('[name=timing]').value,
+    slots: [...el.querySelectorAll('.slots input:checked')].map(x => x.value)};
+}
+async function saveMed(id, confirm, btn) {
+  if (btn && btn.disabled) return;                 // 按下去到返回之间不接受重复点击
+  const f = formOf(id);
+  if (confirm && !f.slots.length) return toast('请至少选一个时段');
+  if (confirm && !f.dose) return toast('请先填"每次"吃多少（按医嘱）');
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '正在保存…'; }
+  try {
+    const r = await post(`/api/medicines/${id}${confirm ? '/confirm' : ''}`, f);
+    toast(r.ok ? (confirm ? '已生效，设备会按时提醒' : '已保存') : r.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+    load();
+  }
+}
+async function setStatus(id, status) {
+  if (!confirm(status === 'deleted' ? '删除这条识别结果？' : '停用这个药？停用后不再提醒。')) return;
+  await post(`/api/medicines/${id}`, {status}); load();
+}
+async function familyTaken(id) {
+  const r = await post(`/api/dose/${id}/family_taken`, {}); toast(r.message); load();
+}
+async function sendMsg() {
+  const t = $('msg').value.trim(); if (!t) return;
+  const r = await post('/api/messages', {text: t});
+  if (r.ok) { $('msg').value = ''; $('msg-state').textContent = '已发送，设备空闲时会播放'; load(); } else toast(r.message);
+}
+async function saveSettings() {
+  const body = {
+    elder_call: $('s-call').value, family_name: $('s-family').value,
+    slot_times: Object.fromEntries(SLOTS.map(x => [x, $('t-' + x).value])),
+    remind_repeat_min: +$('s-repeat').value, remind_max: +$('s-max').value, missed_after_min: +$('s-missed').value,
+    daily_report_time: $('s-report').value, notify_taken: $('s-ntaken').checked, save_clips: $('s-clips').checked,
+    webhooks: [...document.querySelectorAll('.hook')].map(h => ({type: h.querySelector('select').value, url: h.querySelector('input').value.trim()})).filter(h => h.url),
+  };
+  const r = await post('/api/settings', body);
+  const file = $('voice-file').files[0];
+  if (file) {
+    const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.readAsDataURL(file); });
+    const v = await post('/api/voice', {wav_b64: b64, text: $('voice-text').value.trim()});
+    if (!v.ok) return toast(v.message);
+  }
+  editing = false; toast(r.ok ? '设置已保存' : r.message); load();
+}
+$('set').addEventListener('input', () => editing = true);
+load(); setInterval(load, 8000);
+</script>
+</body>
+</html>

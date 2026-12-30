@@ -1,0 +1,4 @@
+[
+  {"file": "demo_synthetic_label.jpg", "name": "苯磺酸氨氯地平片", "spec": "5mg × 7片", "times_per_day": 1,
+   "note": "用 PIL 合成的示例标签，只用来检查脚本能跑通；评测请换成真实药盒照片"}
+]

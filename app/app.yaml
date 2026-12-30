@@ -1,0 +1,20 @@
+id: yaoanxin
+name: YaoAnXin
+name[zh]: 药安心
+version: 0.1.0
+icon: icon.png
+author: yaoanxin
+desc: Medication guardian for elders with MiniCPM-o / V / OCR / VoxCPM / MiniCPM5
+desc[zh]: 独居老人用药守护：认药、到点提醒、看着吃药、家人看板
+files:
+  - app.yaml
+  - main.py
+  - companion.py
+  - gpio_box.py
+  - watcher.py
+  - mapclient.py
+  - npu_ocr.py
+  - pipeline.py
+  - icon.png
+  - device
+  - map_demos
